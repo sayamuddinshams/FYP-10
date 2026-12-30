@@ -10,11 +10,22 @@ export { ObjectId };
 /**
  * Connect to MongoDB and reuse connection across the application.
  */
+let connecting = null;
+
 export async function connectDB() {
   if (db && client) {
     return db;
   }
+  // Serverless requests can arrive concurrently on a cold start; share one in-flight connection.
+  if (!connecting) {
+    connecting = openConnection().finally(() => {
+      connecting = null;
+    });
+  }
+  return connecting;
+}
 
+async function openConnection() {
   const uri = ENV.MONGODB_URI || 'mongodb://127.0.0.1:27017';
   const dbName = ENV.MONGODB_DB_NAME || 'rentlink';
 
@@ -35,6 +46,8 @@ export async function connectDB() {
     return db;
   } catch (error) {
     logger.error('Failed to connect to MongoDB:', error.message);
+    client = null;
+    db = null;
     throw error;
   }
 }
