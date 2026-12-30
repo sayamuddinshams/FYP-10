@@ -2,6 +2,7 @@ import express from 'express';
 import cors from 'cors';
 import cookieParser from 'cookie-parser';
 import { ENV } from './config/env.js';
+import { connectDB } from './config/db.js';
 import { errorHandler, notFoundHandler } from './middleware/errorHandler.js';
 
 // Route imports
@@ -55,6 +56,16 @@ app.get('/api/health', (req, res) => {
     timestamp: new Date().toISOString(),
     env: ENV.NODE_ENV,
   });
+});
+
+// Ensure the database is connected before handling API requests (required for serverless hosting).
+app.use('/api', async (req, res, next) => {
+  try {
+    await connectDB();
+    next();
+  } catch (error) {
+    next(error);
+  }
 });
 
 // API Routes
